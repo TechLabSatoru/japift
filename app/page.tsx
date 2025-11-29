@@ -11,21 +11,21 @@ const stats = [
 
 const plans = [
   {
+    id: "letter" as const,
     name: "Washi Letter",
-    price: "$10",
+    price: "$15",
     cadence: "/ month",
     description: "Curated travel guidance, bilingual notes, and hand-pressed washi paper mailed globally.",
     perks: ["Seasonal travel intel", "Handwritten note + translation", "Worldwide postage"],
-    provider: "stripe" as const,
     cta: "Subscribe to letters"
   },
   {
+    id: "box" as const,
     name: "Japift Box",
     price: "$50",
     cadence: "/ month",
     description: "Limited-run snacks, crafts, and artist collabs—curated in Tokyo and shipped worldwide.",
-    perks: ["4-5 surprise items", "Culture zine + QR playlist", "Stripe or PayPal checkout"],
-    provider: "paypal" as const,
+    perks: ["4-5 surprise items", "Culture zine + QR playlist", "Stripe subscription-ready"],
     cta: "Reserve the box"
   }
 ];
@@ -87,19 +87,27 @@ export default function Home() {
     });
   };
 
-  const handleCheckout = async (provider: "stripe" | "paypal") => {
+  const handleCheckout = async (product: "letter" | "box" = "letter") => {
     try {
-      const response = await fetch(`/api/checkout?provider=${provider}`, { method: "POST" });
-      if (!response.ok) {
-        throw new Error("Missing checkout endpoint");
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product })
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data) {
+        throw new Error(data?.error ?? "Unable to reach the checkout API");
       }
-      const data = await response.json();
       if (data?.url) {
         window.location.href = data.url;
+        return;
       }
+      throw new Error("Checkout session URL not returned");
     } catch (error) {
       console.warn(error);
-      alert(`Connect the ${provider} checkout endpoint to continue the flow.`);
+      const message =
+        error instanceof Error ? error.message : "Connect the Stripe checkout endpoint to continue the flow.";
+      alert(message);
     }
   };
 
@@ -116,7 +124,7 @@ export default function Home() {
           onEnded={handleVideoEnd}
         />
         <div className="intro-overlay">
-          <Image src="/img/logo.png" alt="Japift logo" width={160} height={48} priority />
+          <Image src="/img/logo.png" alt="Japift logo" width={64} height={64} priority />
           <p>
             Immerse in thirty seconds of Japan before the story unfolds. Enable sound to hear authentic
             street ambience we captured on location.
@@ -143,10 +151,10 @@ export default function Home() {
               Japan—without you managing shipping, customs, or translation.
             </p>
             <div className="hero-actions">
-              <button className="button primary" onClick={() => handleCheckout("stripe")}>
-                Try the $10 letter
+              <button className="button primary" onClick={() => handleCheckout("letter")}>
+                Try the $15 letter
               </button>
-              <button className="button secondary" onClick={() => handleCheckout("paypal")}>
+              <button className="button secondary" onClick={() => handleCheckout("box")}>
                 Preorder the $50 box
               </button>
             </div>
@@ -202,8 +210,8 @@ export default function Home() {
                   ))}
                 </ul>
                 <button
-                  className={`button ${plan.provider === "stripe" ? "primary" : "secondary"}`}
-                  onClick={() => handleCheckout(plan.provider)}
+                  className="button primary"
+                  onClick={() => handleCheckout(plan.id)}
                 >
                   {plan.cta}
                 </button>
@@ -213,12 +221,18 @@ export default function Home() {
         </section>
 
         <section className="highlights card">
-          {highlights.map((item) => (
-            <article key={item.title}>
-              <h3>{item.title}</h3>
-              <p>{item.detail}</p>
-            </article>
-          ))}
+          <article>
+            <h3>Less planning, more discovery</h3>
+            <p>Get precise city tips that feel like advice from a local friend.</p>
+          </article>
+          <article>
+            <h3>Craft-first packaging</h3>
+            <p>Letters are printed on Echizen washi, boxes are wrapped in reusable furoshiki.</p>
+          </article>
+          <article>
+            <h3>Stripe-powered checkout</h3>
+            <p>One click to subscribe—no hidden fees or import surprises.</p>
+          </article>
         </section>
 
         <section className="testimonials-section">
@@ -245,10 +259,10 @@ export default function Home() {
             box fits the moment.
           </p>
           <div className="hero-actions">
-            <button className="button primary" onClick={() => handleCheckout("stripe")}>
-              Letters for $10/month
+            <button className="button primary" onClick={() => handleCheckout("letter")}>
+              Letters for $15/month
             </button>
-            <button className="button secondary" onClick={() => handleCheckout("paypal")}>
+            <button className="button secondary" onClick={() => handleCheckout("box")}>
               Boxes for $50/month
             </button>
           </div>
